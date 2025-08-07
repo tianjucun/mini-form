@@ -1,12 +1,11 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { FormContext } from '../../context';
 
-function FormItem(props) {
+function FormItem (props) {
   const { name, children } = props;
-  const { onChange, ...restChildrenProps} = children.props;
+  const { onChange, ...restChildrenProps } = children.props;
   const formInstance = useContext(FormContext);
-  // const [value, setValue] = useState(formInstance.getFieldValue(name));
-  const [,forceUpdate] = useState(0);
+  const [, forceUpdate] = useState(0);
 
   const reRender = () => {
     forceUpdate(count => ++count);
@@ -22,11 +21,6 @@ function FormItem(props) {
     });
   }, []);
 
-  const setFieldValue = (value) => {
-    setValue(value);
-    formInstance.setFieldValue(name, value);
-  }
-
   const cloneChildren = React.cloneElement(children, {
     ...restChildrenProps,
     name,
@@ -41,7 +35,7 @@ function FormItem(props) {
 
   return (
     <div>
-      { cloneChildren }
+      {cloneChildren}
     </div>
   )
 }

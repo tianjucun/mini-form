@@ -1,14 +1,21 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import FormItem from '../FormItem';
 import { useForm } from '../../hooks';
 import { FormContext } from '../../context';
 
-function Form(props) {
-  const { initialValues, onFinish, children } = props;
-  const [formInstance] = useForm({
-    initialValues,
-    onSubmit: onFinish,
-  });
+function Form (props) {
+  const { initialValues, onFinish, onFinishFailed, children, form } = props;
+
+  const [formInstance] = useForm(form);
+
+  useEffect(() => {
+    formInstance.setInitialValues(initialValues);
+    formInstance.setCallbacks({
+      onFinish,
+      onFinishFailed,
+    });
+  }, [initialValues, onFinish, onFinishFailed]);
+
 
   const onSubmit = e => {
     e.preventDefault();
@@ -22,7 +29,7 @@ function Form(props) {
       onSubmit={onSubmit}
     >
       <FormContext.Provider value={formInstance}>
-        { children }
+        {children}
       </FormContext.Provider>
     </form>
   );
