@@ -3,15 +3,17 @@ class AsyncValidator {
     this.descriptor = descriptor;
   }
 
-  validate(values) {
-    return new Promise((resolve, reject) => {
+  async validate(values) {
+    return new Promise(async (resolve, reject) => {
       const errorFields = {};
-      Object.keys(values).forEach((field) => {
-        const errors = this.validateField(field, values[field]);
-        if (errors.length) {
-          errorFields[field] = errors;
-        }
-      });
+      await Promise.all(
+        Object.keys(values).map(async (field) => {
+          const errors = await this.validateField(field, values[field]);
+          if (errors.length) {
+            errorFields[field] = errors;
+          }
+        })
+      );
       if (Object.keys(errorFields).length) {
         reject({ errorFields, values });
       } else {
@@ -20,49 +22,56 @@ class AsyncValidator {
     });
   }
 
-  validateField(field, value) {
-    const errorField = [];
-    const ruleConfig = this.descriptor[field];
-    if (ruleConfig) {
-      Object.keys(ruleConfig).forEach((rule) => {
-        let error;
-        switch (rule) {
-          case 'required':
-            error = this.validateRequired(field, value, ruleConfig[rule]);
-            break;
-          case 'min':
-            error = this.validateMin(field, value, ruleConfig[rule]);
-            break;
-          case 'max':
-            error = this.validateMax(field, value, ruleConfig[rule]);
-            break;
-          default:
-            break;
-        }
-        if (error) {
-          errorField.push(error);
-        }
-      });
+  async validateField(field, value) {
+    let errorField = [];
+    const rules = this.descriptor[field];
+    if (rules) {
+      errorField = await Promise.all(
+        rules.map(async (rule) => {
+          if (rule.required) {
+            return this.validateRequired(field, value, rule);
+          } else if (rule.min) {
+            return this.validateMin(field, value, rule);
+          } else if (rule.max) {
+            return this.validateMax(field, value, rule);
+          } else if (rule.validator) {
+            return this.validateAsync(field, value, rule);
+          }
+        })
+      );
+      errorField = errorField.filter(Boolean);
     }
 
     return errorField;
   }
 
-  validateRequired(field, value, isRequired) {
-    if (isRequired && !value) {
-      return `${field}是必填的!`;
+  getErrorMsg(rule, defaultMsg) {
+    return rule.message || defaultMsg;
+  }
+
+  validateRequired(field, value, rule) {
+    if (rule.required && !value) {
+      return this.getErrorMsg(rule, `${field}是必填的!`);
     }
   }
 
-  validateMin(field, value, min) {
-    if (value.length < min) {
-      return `${field}最小长度为${min}!`;
+  validateMin(field, value, rule) {
+    if (value.length < rule.min) {
+      return this.getErrorMsg(rule, `${field}最小长度为${rule.min}!`);
     }
   }
 
-  validateMax(field, value, max) {
-    if (value.length > max) {
-      return `${field}最大长度为${max}!`;
+  validateMax(field, value, rule) {
+    if (value.length > rule.max) {
+      return this.getErrorMsg(rule, `${field}最大长度为${rule.max}!`);
+    }
+  }
+
+  async validateAsync(field, value, { validator }) {
+    try {
+      await validator(field, value);
+    } catch (error) {
+      return error;
     }
   }
 }

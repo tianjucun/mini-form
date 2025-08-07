@@ -77,15 +77,7 @@ class FormStore {
       const { name, props } = fieldEntity;
       const { rules = [] } = props;
 
-      // rules={[{ required: true, min: 3, max: 5 }]}
-      const ruleConfig = rules.reduce((ruleConfig, rule) => {
-        return {
-          ...ruleConfig,
-          ...rule,
-        };
-      }, {});
-
-      descriptor[name] = ruleConfig;
+      descriptor[name] = rules;
 
       return descriptor;
     }, {});

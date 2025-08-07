@@ -1,15 +1,31 @@
 import React from 'react';
 import { Form, Input, useForm } from './jc_antd';
 
+
+
 // import { Input } from './jc_antd';
 // import { Form } from 'antd';
+// const useForm = Form.useForm;
+
+const asyncValidator = (rule, value) => {
+  console.log('asyncValidator', rule, value);
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (value === 'user123') {
+        reject('用户名已存在');
+      } else {
+        resolve();
+      }
+    }, 100);
+  });
+};
 
 export default function App () {
 
   const [formInstance] = useForm();
 
   const onFinish = (values) => {
-    console.log(values);
+    console.log('onFinish', values);
   }
 
   const onFinishFailed = (errorInfo) => {
@@ -35,7 +51,7 @@ export default function App () {
         }
      * 
      */
-    console.log(errorInfo);
+    console.log('onFinishFailed', errorInfo);
   }
 
 
@@ -51,7 +67,8 @@ export default function App () {
         onFinish={onFinish}
         onFinishFailed={onFinishFailed}
       >
-        <Form.Item label="用户名" name="username" rules={[{ required: true, min: 3, max: 5 }]}>
+        <Form.Item label="用户名" name="username" rules={[{ required: true, message: '请输入用户名' }, { min: 3 }, { max: 5 }, { validator: asyncValidator }]}>
+
           <Input placeholder='请输入用户名' sign={Date.now()} />
         </Form.Item>
         <Form.Item label="密码" name="password" rules={[{ required: true }]}>
