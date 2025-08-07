@@ -1,7 +1,5 @@
 import React, { useRef } from 'react';
-
-globalThis.globalStore = null;
-
+import Schema from '../../utils/async-validator';
 class FormStore {
   constructor() {
     this.values = {};
@@ -50,11 +48,55 @@ class FormStore {
     this.notifyChange(Object.keys(values));
   };
 
-  submit = () => {
+  submit = async () => {
     const { onFinish, onFinishFailed } = this.callbacks;
-    if (onFinish) {
-      onFinish(this.getFieldsValue());
+    const values = this.getFieldsValue();
+
+    try {
+      await this.validate(values);
+      this.notifyShowError([]);
+      if (onFinish) {
+        onFinish(values);
+      }
+    } catch (errors) {
+      this.notifyShowError(errors.errorFields);
+      if (onFinishFailed) {
+        onFinishFailed(errors);
+      }
     }
+  };
+
+  notifyShowError = (errorFields) => {
+    this.fieldEntities.forEach(({ name: fieldName, setError }) => {
+      setError(errorFields[fieldName]);
+    });
+  };
+
+  getDescriptor = () => {
+    const descriptor = this.fieldEntities.reduce((descriptor, fieldEntity) => {
+      const { name, props } = fieldEntity;
+      const { rules = [] } = props;
+
+      // rules={[{ required: true, min: 3, max: 5 }]}
+      const ruleConfig = rules.reduce((ruleConfig, rule) => {
+        return {
+          ...ruleConfig,
+          ...rule,
+        };
+      }, {});
+
+      descriptor[name] = ruleConfig;
+
+      return descriptor;
+    }, {});
+    return descriptor;
+  };
+
+  validate = async (values) => {
+    const descriptor = this.getDescriptor();
+    const schema = new Schema(descriptor);
+    const result = await schema.validate(values);
+    return result;
   };
 
   resetFields = () => {
@@ -96,7 +138,6 @@ function useForm(form) {
     } else {
       const store = new FormStore();
       formInstanceRef.current = store.getFormInstance();
-      globalThis.globalStore = store;
     }
   }
 
